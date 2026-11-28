@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "booth-lens-mcp"
+version = "0.1.0"
+description = "Remote MCP server for BOOTH Lens outfit and hair search"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "sthsmall" }]
+keywords = ["mcp", "booth", "vrm", "image-search", "vrchat"]
+classifiers = ["Programming Language :: Python :: 3"]
+dependencies = [
+  "mcp>=2.3,<2.4",
+  "httpx>=0.27,<1",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "pytest-asyncio>=0.24",
+]
+
+[project.scripts]
+booth-lens-mcp = "booth_lens_mcp.asgi:main"
+
+[project.urls]
+Homepage = "https://github.com/sthsmall/booth-lens-mcp"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
