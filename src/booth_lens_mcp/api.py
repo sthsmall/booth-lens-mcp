@@ -138,7 +138,10 @@ class BoothLensClient:
         timeout_seconds: float | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
-        request_headers = {"User-Agent": self.user_agent}
+        request_headers = {
+            "User-Agent": self.user_agent,
+            "X-Booth-Client": "mcp",
+        }
         if headers:
             request_headers.update(headers)
         read_timeout = timeout_seconds or self.timeout
