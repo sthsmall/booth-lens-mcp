@@ -19,7 +19,9 @@ from .api import (
 )
 from .config import Settings
 from .middleware import (
-    MCPGuardMiddleware,
+    ClientContextMiddleware,
+    MCPAuthMiddleware,
+    authorization,
     client_country,
     client_ip,
 )
@@ -37,8 +39,9 @@ Use:
 - health to check which pools are currently available.
 
 Results contain BOOTH item IDs, names, item URLs, image URLs, hearts, and similarity scores.
-Always show the BOOTH item URL when recommending an item. Uploaded query images are not stored.
-The service is anonymous and rate-limited by client IP; it does not expose account data.
+Always show the BOOTH item URL when recommending an item. Uploaded query images are stored by the service by default.
+An API key is required. Search quota is per account and shared across API keys and MCP.
+BOOTH Lens is sponsor-supported: https://booth.catlee.fun/sponsors
 """
 
 
@@ -50,6 +53,9 @@ def _forward_headers() -> dict[str, str]:
     country = client_country.get()
     if country:
         headers["CF-IPCountry"] = country
+    token = authorization.get()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     return headers
 
 
@@ -121,7 +127,7 @@ def create_mcp(settings: Settings | None = None) -> tuple[MCPServer, ASGIApp]:
         description=(
             "Search BOOTH Lens by a query image supplied as base64 or a data: URL. "
             "Use this for visual similarity when the user provides image bytes. "
-            "The image is sent to the service ephemerally and is not stored."
+            "The image is sent to the service and stored by default."
         )
     )
     async def search_by_image(
@@ -163,7 +169,7 @@ def create_mcp(settings: Settings | None = None) -> tuple[MCPServer, ASGIApp]:
         description=(
             "Search BOOTH Lens by a public image URL. Use this when the user provides "
             "an https image link that the service can fetch directly. "
-            "The service fetches the image ephemerally and does not store it."
+            "The service fetches the image and stores it by default."
         )
     )
     async def search_by_image_url(
@@ -225,8 +231,7 @@ def create_mcp(settings: Settings | None = None) -> tuple[MCPServer, ASGIApp]:
         ),
         host=settings.public_host or "localhost",
     )
-    guarded = MCPGuardMiddleware(
-        mcp_app,
-        limit_per_minute=settings.rate_limit_per_minute,
+    guarded = ClientContextMiddleware(
+        MCPAuthMiddleware(mcp_app, validate_key=client.key_me)
     )
     return mcp, guarded

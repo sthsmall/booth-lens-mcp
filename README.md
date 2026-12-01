@@ -14,8 +14,14 @@ database.
 https://booth.catlee.fun/mcp/
 ```
 
-The endpoint uses MCP Streamable HTTP. Anonymous access is rate-limited by client
-IP. Query images are sent ephemerally and are not stored by the service.
+The endpoint uses MCP Streamable HTTP and requires a BOOTH Lens API key. Create a
+key from the account menu at <https://booth.catlee.fun/> and send it as
+`Authorization: Bearer bl_live_...`. The key is used only for rate limiting and
+abuse control; query images are sent to the service and stored by default
+(operators can disable storage with `BOOTH_STORE_QUERIES=0` on the backend).
+
+Rate limits apply per account and are shared across all API keys, direct API
+calls, and MCP.
 
 ## Tools
 
@@ -31,10 +37,19 @@ and a similarity score. Public BOOTH URLs are returned; images are not copied.
 
 ## Use the hosted server
 
+### Get an API key
+
+1. Open <https://booth.catlee.fun/> and sign in.
+2. Open the account menu and choose **API Keys**.
+3. Create a key and copy it once; the server stores only a hash.
+
+In the JSON examples below, replace `<BOOTH_LENS_API_KEY>` with the key.
+
 ### Claude Code
 
 ```bash
-claude mcp add --transport http booth-lens https://booth.catlee.fun/mcp/
+claude mcp add --transport http booth-lens https://booth.catlee.fun/mcp/ \
+  --header "Authorization: Bearer $BOOTH_LENS_API_KEY"
 ```
 
 ### Cursor
@@ -45,7 +60,10 @@ claude mcp add --transport http booth-lens https://booth.catlee.fun/mcp/
 {
   "mcpServers": {
     "booth-lens": {
-      "url": "https://booth.catlee.fun/mcp/"
+      "url": "https://booth.catlee.fun/mcp/",
+      "headers": {
+        "Authorization": "Bearer <BOOTH_LENS_API_KEY>"
+      }
     }
   }
 }
@@ -60,7 +78,10 @@ claude mcp add --transport http booth-lens https://booth.catlee.fun/mcp/
   "servers": {
     "booth-lens": {
       "type": "http",
-      "url": "https://booth.catlee.fun/mcp/"
+      "url": "https://booth.catlee.fun/mcp/",
+      "headers": {
+        "Authorization": "Bearer <BOOTH_LENS_API_KEY>"
+      }
     }
   }
 }
@@ -75,7 +96,13 @@ Bridge the remote endpoint with [`mcp-remote`](https://www.npmjs.com/package/mcp
   "mcpServers": {
     "booth-lens": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://booth.catlee.fun/mcp/"]
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://booth.catlee.fun/mcp/",
+        "--header",
+        "Authorization: Bearer <BOOTH_LENS_API_KEY>"
+      ]
     }
   }
 }
@@ -108,6 +135,10 @@ The MCP endpoint is then:
 http://127.0.0.1:8002/mcp/
 ```
 
+Clients must send the same `Authorization: Bearer bl_live_...` header. The adapter
+forwards it to `BOOTH_LENS_API_URL`, so create the key on that backend. There is no
+anonymous mode; missing or invalid keys are rejected before any search runs.
+
 ### Docker
 
 ```bash
@@ -128,7 +159,6 @@ the MCP transport security allowlist accepts the `Host` header.
 | `BOOTH_MCP_PUBLIC_HOST` | `localhost` | Public hostname for transport security |
 | `BOOTH_MCP_HOST` | `127.0.0.1` | Listen address |
 | `BOOTH_MCP_PORT` | `8002` | Listen port |
-| `BOOTH_MCP_RATE_LIMIT` | `120` | Per-IP MCP requests per minute; `0` disables |
 | `BOOTH_MCP_MAX_BODY_BYTES` | `33554432` | Max MCP request body |
 | `BOOTH_MCP_MAX_IMAGE_BYTES` | `20971520` | Max decoded image size |
 | `BOOTH_MCP_REQUEST_TIMEOUT` | `120` | Backend request timeout (seconds) |
@@ -137,11 +167,12 @@ See `.env.example`.
 
 ## Privacy and limits
 
-- No login or account data is exposed through MCP.
-- Query images are forwarded ephemerally; the backend is called with
-  `ephemeral=true` for image and URL searches.
+- The API key identifies the account for rate limiting only; tools do not expose
+  account profile, favorites, or history.
+- Query images are forwarded to the backend and stored by default; backend
+  operators can disable storage with `BOOTH_STORE_QUERIES=0`.
 - Only public catalog metadata and BOOTH image URLs are returned.
-- MCP requests are limited per IP; the backend applies its own search limits too.
+- Rate limits apply per account and are shared by all keys and direct API calls.
 - Responses can be slower when the GPU queue is busy; clients should allow
   long-running tool calls.
 
@@ -149,7 +180,7 @@ See `.env.example`.
 
 - Search model checkpoints, LoRA weights, and catalog data
 - BOOTH images or a mirror of BOOTH content
-- The BOOTH Lens web UI, accounts, favorites, or history
+- The BOOTH Lens web UI, account profile, favorites, or history
 
 BOOTH Lens is an independent project and is not affiliated with BOOTH.
 

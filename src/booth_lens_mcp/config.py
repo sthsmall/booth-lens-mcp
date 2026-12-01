@@ -42,7 +42,6 @@ class Settings:
     public_host: str = "localhost"
     allowed_hosts: tuple[str, ...] = ()
     allowed_origins: tuple[str, ...] = ()
-    rate_limit_per_minute: int = 120
     max_body_bytes: int = 32 * 1024 * 1024
     max_image_bytes: int = 20 * 1024 * 1024
     request_timeout: float = 120.0
@@ -74,7 +73,6 @@ class Settings:
             public_host=public_host,
             allowed_hosts=tuple(dict.fromkeys(hosts)),
             allowed_origins=tuple(dict.fromkeys(origins)),
-            rate_limit_per_minute=max(0, _int("BOOTH_MCP_RATE_LIMIT", 120)),
             max_body_bytes=max(1024 * 1024, _int("BOOTH_MCP_MAX_BODY_BYTES", 32 * 1024 * 1024)),
             max_image_bytes=max(1, _int("BOOTH_MCP_MAX_IMAGE_BYTES", 20 * 1024 * 1024)),
             request_timeout=max(5.0, _float("BOOTH_MCP_REQUEST_TIMEOUT", 120.0)),

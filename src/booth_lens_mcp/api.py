@@ -135,12 +135,19 @@ class BoothLensClient:
         path: str,
         *,
         headers: dict[str, str] | None = None,
+        timeout_seconds: float | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         request_headers = {"User-Agent": self.user_agent}
         if headers:
             request_headers.update(headers)
-        timeout = httpx.Timeout(connect=10.0, read=self.timeout, write=60.0, pool=10.0)
+        read_timeout = timeout_seconds or self.timeout
+        timeout = httpx.Timeout(
+            connect=min(10.0, read_timeout),
+            read=read_timeout,
+            write=min(60.0, read_timeout),
+            pool=min(10.0, read_timeout),
+        )
         try:
             async with httpx.AsyncClient(
                 base_url=self.base_url,
@@ -210,7 +217,6 @@ class BoothLensClient:
                 "url": image_url,
                 "pool": pool,
                 "topk": top_k,
-                "ephemeral": True,
             },
         )
         return compact_result(data, top_k)
@@ -233,7 +239,6 @@ class BoothLensClient:
         data = {
             "pool": pool,
             "topk": str(top_k),
-            "ephemeral": "true",
         }
         payload = await self._request(
             "POST",
@@ -243,6 +248,14 @@ class BoothLensClient:
             data=data,
         )
         return compact_result(payload, top_k)
+
+    async def key_me(self, token: str) -> dict[str, Any]:
+        return await self._request(
+            "GET",
+            "/api/key/me",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout_seconds=5.0,
+        )
 
     async def health(self) -> dict[str, Any]:
         data = await self._request("GET", "/api/health")
